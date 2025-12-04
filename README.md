@@ -14,18 +14,18 @@ By constantly adjusting the plate angle based on the ball’s detected position,
 
 ## Components
 
-- **Arduino Board**
-- **2 x Servo Motors**
-- **Touchscreen Sensor** (compatible with Arduino)
+- **Arduino Uno Rev. 3**
+- **2 x Servo Motors MG996R**
+- **Digitizer Touchscreen Sensor**
 - **Ball and Plate Assembly**
 - **Power Supply**
 
 ## How It Works
 
 1. The touchscreen detects the position of the ball.
-2. Arduino receives the positional data and runs a feedback control algorithm.
+2. Arduino receives the positional data and runs a PID control algorithm.
 3. Based on the ball's position, Arduino calculates necessary adjustments and sends commands to the servomotors.
-4. The servomotors tilt the plate, trying to move the ball to the center.
+4. The servomotors tilt the plate, trying to move the ball to the setpoint.
 
 ## Getting Started
 
