@@ -85,43 +85,42 @@ void loop() {
     p = ts.getPoint();
   
     // nothing is touching, discard this point
-      if(p.z == 0) {
-    //    Serial.println("discarded");
-        numValidPoints = 0;
-        numInvalidPoints++;
-    //    Serial.print("invalid points count: "); Serial.println(numInvalidPoints);
-      } else {
-        numValidPoints++;
-        numInvalidPoints = 0; // reset to zero because we have a a valid point now
-      }
+    if(p.z == 0) {
+      //    Serial.println("discarded");
+      numValidPoints = 0;
+      numInvalidPoints++;
+      //    Serial.print("invalid points count: "); Serial.println(numInvalidPoints);
+    } else {
+      numValidPoints++;
+      numInvalidPoints = 0; // reset to zero because we have a a valid point now
+    }
     
-      // reset motors if not long enough
-      if(numInvalidPoints >= 100) {
-        xServo.write(flatXAngle);
-        yServo.write(flatYAngle);
-        Ix = 0; // reset integrals
-        Iy = 0;
-        return;
-      }
+    // reset motors if not long enough
+    if(numInvalidPoints >= 100) {
+      xServo.write(flatXAngle);
+      yServo.write(flatYAngle);
+      Ix = 0; // reset integrals
+      Iy = 0;
+      return;
+    }
     
-     if(numInvalidPoints >= 300) {
-        // not sure if this does anything
-        xServo.detach();
-        yServo.detach();
-      }
+    if(numInvalidPoints >= 300) {
+      // not sure if this does anything
+      xServo.detach();
+      yServo.detach();
+    }
     
-      // wait for accumulation of readings to do something
-      if(numValidPoints < 3) {
-        return;
-      }
+    // wait for accumulation of readings to do something
+    if(numValidPoints < 3) {
+      return;
+    }
   
-      // valid point, continue
-      if (p.z >= 10) {
+    // valid point, continue
+    if (p.z >= 10) {
       // convert readings to mm
       float x = map(p.x, 0, 1024, -width/2, width/2); // x is 165 mm wide
       float y = map(p.y, 0, 1024, -height/2, height/2); // y is 105mm wide
-  //    Serial.println(x);
-  
+      // Average filter
       sumX = sumX - readingsX[0]; // subtract oldest reading
       for(int i = 0; i< inputWindowSize - 1; i++) {
         // shift each reading to the left
@@ -145,39 +144,30 @@ void loop() {
       errorX = setpointX - filteredX;
       errorY = setpointY - filteredY;
       // calculate x and y motor PID independently
+      // X-Axis
       Px = Kpx*errorX;
-      // only add integral if nearby to target
-  //    if (abs(errorX) <= 30 ) {
-        Ix += Kix*errorX*dt;
-  //    } 
-  //    else {
-  //      Ix = 0;
-  //    }
-  //    if( (errorX > 0) != (previousErrorX > 0)) { // if crossed y axis
-  //      Ix = 0;
-  //    }
-      Ix = clip2(Ix, -10, 10);
-      //Dx = Kdx*(errorX-previousErrorX)/dt;
+      Ix += Kix*errorX*dt;
       Dx = Kdx*(filteredX - previousFilteredX)/dt;
-
       float PIDx = Px+Ix+Dx;
-    
+      // Anti-windup
+      if (PIDx < -width/2 || PIDx > width/2){
+        Ix -= Kix*errorX*dt;
+        PIDx = clip2(PIDx, -width/2, width/2);
+      }
+      // Y-Axis
       Py = Kpy*errorY;
-  //    if(abs(errorY) <= 30 ) {
-        Iy += Kiy*errorY*dt;
-  //    }
-  //    else {
-  //      Iy = 0;
-  //    }
-      Iy = clip2(Iy, -height/2, height/2);
-      //Dy = Kdy*(errorY-previousErrorY)/dt;
+      Iy += Kiy*errorY*dt;
       Dy = Kdy*(filteredY - previousFilteredY)/dt;
       float PIDy = Py+Iy+Dy;
-      Serial.print(Py); Serial.print(","); Serial.print(Iy); Serial.print(","); Serial.println(Dy);
-
+      // Anti-windup
+      if (PIDy < -height/2 || PIDy > height/2){
+        Iy -= Kiy*errorY*dt;
+        PIDy = clip2(PIDy, -height/2, height/2);
+      }
       // transform and output based on PID output
       int xOutput = int(round(map(PIDx, -width/2, width/2, -50, 50))); 
       int yOutput = int(round(map(PIDy, -height/2, height/2, -40, 40)));
+      // For rounding errors
       xOutput = clip(xOutput,-50,50);
       yOutput = clip(yOutput,-40,40);
 
