@@ -31,7 +31,7 @@ By constantly adjusting the plate angle based on the ball’s detected position,
 
 ### Prerequisites
 
-- [Arduino IDE](https://www.arduino.cc/en/Main/Software)
+- Plate Assembly: board, tower, spherich joint, ...
 - Basic electronic components (see above)
 - Servo and touchscreen libraries (may be required for your specific hardware)
 
